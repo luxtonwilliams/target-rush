@@ -1228,10 +1228,40 @@ function users() {
       if (!form.isConnected || $("app").hidden) return;
       if (!Array.isArray(data.players)) throw Error("Invalid response");
 
-      const players = data.players;
+           const players = data.players;
       const number = v => Math.max(0, Number(v) || 0);
-      const seconds = players.reduce((n,p) => n + number(p.total_seconds), 0);
-      const sessions = players.reduce((n,p) => n + number(p.total_sessions), 0);
+
+      const seconds = players.reduce(
+        (n,p) => n + number(p.total_seconds), 0
+      );
+
+      const sessions = players.reduce(
+        (n,p) => n + number(p.total_sessions), 0
+      );
+
+      const statsFor = p => games.map(([id, name]) => ({
+        id, name,
+        seconds: number(p.games?.[id]?.seconds),
+        sessions: number(p.games?.[id]?.sessions)
+      })).sort((a,b) => b.seconds - a.seconds);
+
+      const favorite = stats => {
+        const best = Math.max(0, ...stats.map(g => g.seconds));
+        return best > 0
+          ? stats.filter(g => g.seconds === best)
+              .map(g => g.name).join(" / ")
+          : "No playtime yet";
+      };
+
+      const ranked = games.map(([id, name]) => ({
+        id, name,
+        seconds: players.reduce(
+          (n,p) => n + number(p.games?.[id]?.seconds), 0
+        ),
+        sessions: players.reduce(
+          (n,p) => n + number(p.games?.[id]?.sessions), 0
+        )
+      })).sort((a,b) => b.seconds - a.seconds);
 
       output.innerHTML = `
         <div class="grid">
@@ -1241,15 +1271,51 @@ function users() {
           ${kpi("Games available", games.length, "Luxton Arcade")}
         </div>
 
-        ${table(["Username", "Playtime", "Sessions", "Registered"],
-          players.map(p => `<tr>
-            <td>${esc(p.username)}</td>
-            <td>${fmtTime(p.total_seconds)}</td>
-            <td>${number(p.total_sessions)}</td>
-            <td>${esc(p.created_at)}</td>
-          </tr>`))}
-      `;
+        <section class="panel">
+          <h2>🏆 Arcade-wide game rankings</h2>
+          <p>Most-played game:
+            <strong>${esc(favorite(ranked))}</strong>
+          </p>
+          <p>All-time estimated engaged playtime.</p>
+          ${bars(ranked)}
 
+          ${table(["Game", "Playtime", "Sessions"],
+            ranked.map(g => `<tr>
+              <td>${esc(g.name)}</td>
+              <td>${fmtTime(g.seconds)}</td>
+              <td>${g.sessions}</td>
+            </tr>`))}
+        </section>
+
+        <section class="panel">
+          <h2>👥 Individual favorite games</h2>
+
+          ${table(
+            ["Username", "Favorite game", "Playtime",
+             "Sessions", "Game details"],
+            players.map(p => {
+              const stats = statsFor(p);
+
+              return `<tr>
+                <td>${esc(p.username)}</td>
+                <td>${esc(favorite(stats))}</td>
+                <td>${fmtTime(p.total_seconds)}</td>
+                <td>${number(p.total_sessions)}</td>
+                <td>
+                  <details>
+                    <summary>View games</summary>
+                    ${stats.filter(g => g.seconds || g.sessions)
+                      .map(g => `<p>
+                        ${esc(g.name)}:
+                        ${fmtTime(g.seconds)}
+                        · ${g.sessions} sessions
+                      </p>`).join("") || "No activity yet"}
+                    <p>Registered: ${esc(p.created_at)}</p>
+                  </details>
+                </td>
+              </tr>`;
+            }))}
+        </section>`;
       status.textContent = "🟢 Connected — updates every 30 seconds";
 
     } catch {
