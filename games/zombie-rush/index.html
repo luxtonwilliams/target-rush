@@ -1952,6 +1952,270 @@ draw=function(dt){
     ctx.restore();
   }
 };
+  // ===== V3: DEFENSE EXPANSION =====
+Object.assign(plans,{
+  steel:{cost:22,hp:260,label:"Steel wall"},
+  frost:{cost:38,hp:100,label:"Frost tower"},
+  pulse:{cost:52,hp:110,label:"Pulse tower"},
+  repairBot:{cost:40,hp:90,label:"Repair station"}
+});
+
+const extraItems=[
+  ["steel","🛡 Steel wall","22","260 health"],
+  ["frost","❄ Frost tower","38","Slows zombies within 110 pixels"],
+  ["pulse","💥 Pulse tower","52","Area damage every 2.5 seconds"],
+  ["repairBot","🔧 Repair station","40","Repairs nearby defenses"]
+];
+
+// ADD NEW BUILDING BUTTONS
+
+for(const [id,label,cost,description] of extraItems){
+
+  const b=document.createElement("button");
+
+  b.type="button";
+  b.dataset.plan=id;
+  b.textContent=label+" · "+cost;
+  b.title=description;
+
+  b.onclick=()=>{
+    selectPlan(id);
+    hud();
+  };
+
+  $("buildTools").insertBefore(
+    b,$("launchNight")
+  );
+}
+
+// IMPROVED STARTING SCRAP
+
+const v3Start=start;
+
+start=function(){
+  v3Start();
+  scrap=80;
+  hud();
+};
+
+// SLIGHTLY HARDER NIGHTS
+
+const v3Night=$("launchNight").onclick;
+
+$("launchNight").onclick=()=>{
+
+  if(state!=="build")return;
+
+  v3Night();
+
+  remaining+=Math.floor(wave/3);
+
+  hud();
+};
+
+const v3Spawn=spawnEnemy;
+
+spawnEnemy=function(boss=false){
+
+  v3Spawn(boss);
+
+  const e=enemies[enemies.length-1];
+
+  if(wave>=3){
+    e.speed*=1.04;
+    e.hp=Math.ceil(e.hp*1.05);
+    e.max=e.hp;
+  }
+};
+
+// NEW DEFENSE ABILITIES
+
+const v3Update=update;
+
+update=function(dt){
+
+  if(state!=="run"){
+    v3Update(dt);
+    return;
+  }
+
+  const slowed=new Map();
+
+  for(const d of defenses){
+
+    if(d.hp<=0)continue;
+
+    // FROST TOWER
+
+    if(d.kind==="frost"){
+
+      for(const e of enemies){
+
+        if(
+          e.hp>0&&
+          dist(e,d)<110&&
+          !slowed.has(e)
+        ){
+          slowed.set(e,e.speed);
+          e.speed*=.62;
+        }
+      }
+    }
+
+    // PULSE TOWER
+
+    if(d.kind==="pulse"&&d.cd<=0){
+
+      const targets=enemies.filter(e=>
+        e.hp>0&&dist(e,d)<95
+      );
+
+      if(targets.length){
+
+        for(const e of targets){
+          damageEnemy(e,30+wave);
+        }
+
+        ring(d.x,d.y,95,"#d9aaff");
+
+        d.cd=2.5;
+      }
+    }
+
+    // AUTOMATIC REPAIR STATION
+
+    if(d.kind==="repairBot"&&d.cd<=0){
+
+      const target=defenses
+        .filter(a=>
+          a.kind!=="repairBot"&&
+          a.hp>0&&
+          a.hp<a.max&&
+          dist(a,d)<120
+        )
+        .sort((a,b)=>
+          a.hp/a.max-b.hp/b.max
+        )[0];
+
+      if(target){
+
+        target.hp=Math.min(
+          target.max,target.hp+10
+        );
+
+        burst(
+          target.x,target.y,
+          "#7effa3",4
+        );
+
+        d.cd=2;
+      }
+    }
+  }
+
+  try{
+    v3Update(dt);
+  }finally{
+
+    for(const [e,speed] of slowed){
+      e.speed=speed;
+    }
+  }
+};
+
+// NEW DEFENSE GRAPHICS
+
+const v3Draw=draw;
+
+draw=function(dt){
+
+  v3Draw(dt);
+
+  if(state==="menu"||state==="shop")return;
+
+  const icons={
+    steel:"🛡",
+    frost:"❄",
+    pulse:"💥",
+    repairBot:"🔧"
+  };
+
+  const colors={
+    steel:"#6e849e",
+    frost:"#397c9f",
+    pulse:"#744ca1",
+    repairBot:"#39775b"
+  };
+
+  for(const d of defenses){
+
+    if(!icons[d.kind])continue;
+
+    ctx.save();
+
+    ctx.translate(d.x,d.y);
+
+    // SHOW DEFENSE RANGE
+
+    if(d.kind!=="steel"){
+
+      const range=
+        d.kind==="frost"?110:
+        d.kind==="pulse"?95:120;
+
+      ctx.strokeStyle=colors[d.kind]+"80";
+      ctx.lineWidth=1;
+
+      ctx.beginPath();
+      ctx.arc(0,0,range,0,Math.PI*2);
+      ctx.stroke();
+    }
+
+    rect(-20,-20,40,40,colors[d.kind]);
+    rect(-17,-17,34,4,"#e4f8ff55");
+
+    ctx.textAlign="center";
+    ctx.font="24px system-ui";
+    ctx.fillStyle="#ffffff";
+
+    ctx.fillText(icons[d.kind],0,9);
+
+    // HEALTH BAR
+
+    rect(-20,-26,40,4,"#273546");
+
+    rect(
+      -20,-26,
+      40*clamp(d.hp/d.max,0,1),
+      4,"#97ffb0"
+    );
+
+    ctx.restore();
+  }
+};
+
+// ITEM DESCRIPTIONS
+
+const v3Hud=hud;
+
+hud=function(){
+
+  v3Hud();
+
+  if(state==="build"){
+
+    const item=extraItems.find(
+      a=>a[0]===selected
+    );
+
+    if(item){
+
+      $("buildHint").textContent=
+        item[1]+" · "+item[3]+
+        ". Tap a grid square to build.";
+    }
+  }
+};
 // MAIN LOOP
 
 menu();
