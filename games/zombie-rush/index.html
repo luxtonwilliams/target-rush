@@ -1158,7 +1158,800 @@ function draw(dt){
     rect(0,0,W,H,"rgba(255,90,120,"+flash+")");
   }
 }
+// ===== V2: LAST OUTPOST =====
+const old = {menu, draw, hud, reward, shop};
 
+const CORE = {
+  x:W/2,y:H/2,r:36,max:180,hp:180
+};
+
+const TILE=48;
+
+const plans={
+  wall:{cost:12,hp:135,label:"🧱 Barricade"},
+  turret:{cost:32,hp:85,label:"🔵 Energy turret"},
+  pad:{cost:18,hp:70,label:"⚡ Shock pad"}
+};
+
+let scrap=75,selected="wall",defenses=[],night=0;
+
+const build=document.createElement("section");
+
+build.style.cssText="padding:10px;margin:8px 0;background:#14273b;border:1px solid #487b84;border-radius:12px";
+
+build.innerHTML=`
+  <b id="baseInfo"></b>
+
+  <div style="height:7px;background:#432b43;border-radius:5px;overflow:hidden;margin:5px 0">
+    <div id="baseBar" style="height:100%;background:#7bf0a0;width:100%"></div>
+  </div>
+
+  <div id="buildTools" class="row">
+    <button data-plan="wall">🧱 Wall · 12</button>
+    <button data-plan="turret">🔵 Turret · 32</button>
+    <button data-plan="pad">⚡ Shock pad · 18</button>
+    <button data-plan="repair">🔧 Repair · 8</button>
+    <button data-plan="sell">↩ Salvage</button>
+    <button class="primary" id="launchNight">🌙 START NIGHT</button>
+  </div>
+
+  <small id="buildHint"></small>
+`;
+
+$("arena").before(build);
+
+function selectPlan(type){
+  selected=type;
+
+  document.querySelectorAll("[data-plan]").forEach(b=>{
+    b.style.outline=b.dataset.plan===type
+      ?"2px solid #a4ff8f":"";
+
+    b.setAttribute(
+      "aria-pressed",
+      String(b.dataset.plan===type)
+    );
+  });
+}
+
+document.querySelectorAll("[data-plan]").forEach(b=>{
+  b.onclick=()=>selectPlan(b.dataset.plan);
+});
+
+selectPlan("wall");
+
+// MAIN MENU
+
+menu=function(){
+  defenses=[];
+  scrap=75;
+  CORE.hp=CORE.max;
+  night=0;
+
+  old.menu();
+
+  $("panel").querySelector("h2").textContent=
+    "LAST OUTPOST";
+
+  $("panel").querySelector("p").textContent=
+    "Build defenses by day. Protect your power station from zombie hordes at night. Can you hold out for ten nights?";
+};
+
+shop=function(){
+  old.shop();
+  hud();
+};
+
+// START A NEW GAME
+
+start=function(){
+  persist();
+  p=makePlayer();
+
+  p.x=W/2;
+  p.y=H/2+80;
+
+  wave=1;
+  score=0;
+  combo=0;
+  comboTime=0;
+
+  defenses=[];
+  enemies=[];
+  shots=[];
+  drops=[];
+  particles=[];
+  rings=[];
+
+  CORE.hp=CORE.max;
+  scrap=75;
+  night=0;
+
+  beginWave();
+};
+
+// DAYTIME BUILDING
+
+beginWave=function(){
+  state="build";
+  hide();
+
+  keys.clear();
+  joy={x:0,y:0};
+
+  enemies=[];
+  shots=[];
+  drops=[];
+
+  p.hp=Math.min(p.max,p.hp+25);
+  p.dashCD=p.pulseCD=p.shot=0;
+
+  p.x=W/2;
+  p.y=H/2+80;
+
+  selectPlan("wall");
+
+  notify("DAY "+wave+" — BUILD YOUR BASE!");
+
+  hud();
+};
+
+function place(x,y){
+  if(state!=="build")return;
+
+  x=Math.floor(x/TILE)*TILE+TILE/2;
+  y=Math.floor(y/TILE)*TILE+TILE/2;
+
+  if(x<70||x>W-70||y<70||y>H-70)return;
+
+  // Repair the central base.
+
+  if(dist({x,y},CORE)<75){
+    if(selected==="repair"&&scrap>=8&&CORE.hp<CORE.max){
+      scrap-=8;
+      CORE.hp=Math.min(CORE.max,CORE.hp+35);
+    }
+
+    hud();
+    return;
+  }
+
+  const existing=defenses.find(
+    d=>d.x===x&&d.y===y
+  );
+
+  // Remove a defense for half its cost.
+
+  if(selected==="sell"){
+    if(existing){
+      scrap+=Math.floor(plans[existing.kind].cost/2);
+
+      defenses=defenses.filter(d=>d!==existing);
+    }
+
+  }else if(selected==="repair"){
+
+    if(existing&&existing.hp<existing.max&&scrap>=8){
+      scrap-=8;
+      existing.hp=existing.max;
+    }
+
+  }else{
+
+    const plan=plans[selected];
+
+    if(!plan)return;
+
+    if(existing||defenses.length>=48||scrap<plan.cost){
+      notify("Cell occupied, build limit or not enough scrap");
+      return;
+    }
+
+    scrap-=plan.cost;
+
+    defenses.push({
+      x,y,r:20,
+      kind:selected,
+      hp:plan.hp,
+      max:plan.hp,
+      cd:0
+    });
+
+    tone(420);
+  }
+
+  hud();
+}
+
+cv.addEventListener("pointerdown",e=>{
+  const r=cv.getBoundingClientRect();
+
+  place(
+    (e.clientX-r.left)*W/r.width,
+    (e.clientY-r.top)*H/r.height
+  );
+});
+
+// START THE NIGHT
+
+$("launchNight").onclick=()=>{
+  if(state!=="build")return;
+
+  state="run";
+  night=wave;
+  spawn=0;
+  spawned=0;
+
+  remaining=9+wave*4;
+  p.shot=0;
+
+  notify("NIGHT "+wave+" — DEFEND THE CORE!");
+
+  hud();
+};
+
+// SCRAP REWARDS
+
+reward=function(e){
+  old.reward(e);
+
+  scrap+=e.type==="boss"?22:
+    e.type==="tank"?6:3;
+};
+
+// FINISH A NIGHT
+
+function nightCleared(){
+  if(wave<10){
+
+    scrap+=28+wave*3;
+
+    CORE.hp=Math.min(CORE.max,CORE.hp+18);
+
+    upgrade();
+
+  }else{
+
+    state="over";
+    score+=2500;
+    save.coins+=150;
+
+    save.best=Math.max(save.best,score);
+
+    save.bestWave=Math.max(
+      save.bestWave,wave
+    );
+
+    persist();
+
+    overlay(
+      '<div class="kicker">Outpost secured · +150 credits</div>'+
+      '<h2>YOU SURVIVED!</h2>'+
+      '<p>10 nights defended · Score '+score+'</p>'+
+      '<div class="row">'+
+      '<button class="primary" id="again">Play again</button>'+
+      '<button id="shopBtn">Upgrade HQ</button>'+
+      '</div>'
+    );
+
+    $("again").onclick=start;
+    $("shopBtn").onclick=shop;
+  }
+
+  hud();
+}
+
+// AUTOMATIC ENERGY BLASTS
+
+function fireFrom(unit,enemy,damage,multiple=1){
+  const angle=Math.atan2(
+    enemy.y-unit.y,
+    enemy.x-unit.x
+  );
+
+  for(let i=0;i<multiple;i++){
+
+    const a=angle+(i-(multiple-1)/2)*.15;
+
+    shots.push({
+      x:unit.x+Math.cos(a)*15,
+      y:unit.y+Math.sin(a)*15,
+      vx:Math.cos(a)*510,
+      vy:Math.sin(a)*510,
+      life:1.1,
+      damage
+    });
+  }
+}
+
+function nearest(unit,range){
+  let answer=null,best=range;
+
+  for(const e of enemies){
+
+    const d=dist(e,unit);
+
+    if(e.hp>0&&d<best){
+      answer=e;
+      best=d;
+    }
+  }
+
+  return answer;
+}
+
+// NIGHTTIME GAME ENGINE
+
+update=function(dt){
+
+  toastTime-=dt;
+
+  if(toastTime<=0)$("toast").textContent="";
+
+  shake=Math.max(0,shake-dt*35);
+  flash=Math.max(0,flash-dt);
+
+  if(state!=="run")return;
+
+  for(const k of [
+    "shot","dash","dashCD","pulseCD","inv"
+  ]){
+    p[k]=Math.max(0,p[k]-dt);
+  }
+
+  comboTime-=dt;
+
+  if(comboTime<=0)combo=0;
+
+  // Player movement.
+
+  let x=
+    Number(keys.has("KeyD")||keys.has("ArrowRight"))-
+    Number(keys.has("KeyA")||keys.has("ArrowLeft"))+
+    joy.x;
+
+  let y=
+    Number(keys.has("KeyS")||keys.has("ArrowDown"))-
+    Number(keys.has("KeyW")||keys.has("ArrowUp"))+
+    joy.y;
+
+  let m=Math.hypot(x,y);
+
+  if(m>1){x/=m;y/=m}
+
+  if(m>0)p.move=Math.atan2(y,x);
+
+  if(p.dash>0&&m===0){
+    x=Math.cos(p.move||0);
+    y=Math.sin(p.move||0);
+  }
+
+  const speed=p.speed*(p.dash>0?3.4:1);
+
+  p.x=clamp(p.x+x*speed*dt,p.r,W-p.r);
+  p.y=clamp(p.y+y*speed*dt,p.r,H-p.r);
+
+  // Spawn zombie waves.
+
+  spawn-=dt;
+
+  if(remaining>0&&spawn<=0){
+
+    spawn=Math.max(.22,.72-wave*.04);
+
+    spawnEnemy(wave%5===0&&spawned===0);
+
+    spawned++;
+    remaining--;
+  }
+
+  // Player's automatic blaster.
+
+  const target=nearest(p,350);
+
+  if(target){
+
+    p.angle=Math.atan2(
+      target.y-p.y,
+      target.x-p.x
+    );
+
+    if(p.shot<=0){
+      fireFrom(p,target,p.damage,p.mult);
+      p.shot=p.rate;
+    }
+  }
+
+  // Turrets automatically defend your base.
+
+  for(const d of defenses){
+
+    d.cd=Math.max(0,d.cd-dt);
+
+    if(d.kind==="turret"&&d.cd<=0){
+
+      const e=nearest(d,215);
+
+      if(e){
+        fireFrom(d,e,19+wave*2);
+        d.cd=.38;
+      }
+    }
+  }
+
+  // Projectile collisions.
+
+  for(const s of shots){
+
+    s.x+=s.vx*dt;
+    s.y+=s.vy*dt;
+    s.life-=dt;
+
+    for(const e of enemies){
+
+      if(s.life>0&&e.hp>0&&dist(s,e)<e.r+5){
+
+        damageEnemy(e,s.damage);
+
+        s.life=0;
+      }
+    }
+  }
+
+  shots=shots.filter(s=>
+    s.life>0&&s.x>=0&&s.x<=W&&s.y>=0&&s.y<=H
+  );
+
+  // Zombies attack the central power station.
+
+  for(const e of enemies){
+
+    if(e.hp<=0)continue;
+
+    e.hit=Math.max(0,e.hit-dt);
+
+    e.bite=Math.max(
+      0,(e.bite||0)-dt
+    );
+
+    // Shock pads slow and damage zombies.
+
+    const pad=defenses.find(d=>
+      d.kind==="pad"&&
+      d.hp>0&&
+      dist(d,e)<d.r+e.r+7
+    );
+
+    if(pad){
+
+      e.hp-=dt*(25+wave*2);
+      pad.hp-=dt*4;
+
+      if(e.hp<=0)continue;
+    }
+
+    const obstacle=defenses.filter(d=>
+      d.kind!=="pad"&&
+      d.hp>0&&
+      dist(d,e)<d.r+e.r+6
+    ).sort((a,b)=>dist(a,e)-dist(b,e))[0];
+
+    const power=e.type==="boss"?24:
+      e.type==="tank"?14:8;
+
+    // Attack barricades.
+
+    if(obstacle){
+
+      if(e.bite<=0){
+
+        obstacle.hp-=power;
+        e.bite=.55;
+
+        burst(obstacle.x,obstacle.y,"#f9a46e",3);
+      }
+
+      continue;
+    }
+
+    // Attack the power station.
+
+    if(dist(e,CORE)<CORE.r+e.r){
+
+      if(e.bite<=0){
+
+        CORE.hp=Math.max(0,CORE.hp-power);
+
+        e.bite=.75;
+        shake=5;
+      }
+
+      if(CORE.hp<=0){
+
+        gameOver();
+
+        notify("THE CORE HAS FALLEN");
+
+        hud();
+
+        return;
+      }
+
+      continue;
+    }
+
+    // Attack nearby players.
+
+    if(dist(e,p)<p.r+e.r){
+
+      if(e.bite<=0){
+
+        hurt(power);
+        e.bite=.65;
+      }
+
+      if(state!=="run")return;
+    }
+
+    const goal=dist(e,p)<75?p:CORE;
+
+    const a=Math.atan2(
+      goal.y-e.y,
+      goal.x-e.x
+    );
+
+    e.x+=Math.cos(a)*e.speed*dt*(pad?.42:1);
+    e.y+=Math.sin(a)*e.speed*dt*(pad?.42:1);
+  }
+
+  // Prevent the zombies from stacking.
+
+  for(let i=0;i<enemies.length;i++){
+
+    for(let j=i+1;j<enemies.length;j++){
+
+      const a=enemies[i],b=enemies[j];
+
+      const dx=b.x-a.x,dy=b.y-a.y;
+
+      const d=Math.hypot(dx,dy);
+
+      const want=(a.r+b.r)*.8;
+
+      if(d>0&&d<want){
+
+        const k=(want-d)*.08/d;
+
+        a.x-=dx*k;
+        a.y-=dy*k;
+
+        b.x+=dx*k;
+        b.y+=dy*k;
+      }
+    }
+  }
+
+  defenses=defenses.filter(d=>d.hp>0);
+
+  for(const e of enemies){
+    if(e.hp<=0)reward(e);
+  }
+
+  enemies=enemies.filter(e=>e.hp>0);
+
+  // Collect health packs.
+
+  for(const d of drops){
+
+    d.life-=dt;
+
+    const distance=dist(d,p);
+
+    const a=Math.atan2(
+      p.y-d.y,
+      p.x-d.x
+    );
+
+    if(distance<p.magnet){
+
+      d.x+=Math.cos(a)*160*dt;
+      d.y+=Math.sin(a)*160*dt;
+    }
+
+    if(distance<20){
+
+      d.life=0;
+
+      p.hp=Math.min(p.max,p.hp+18);
+
+      tone(790);
+    }
+  }
+
+  drops=drops.filter(d=>d.life>0);
+
+  if(!remaining&&!enemies.length){
+    nightCleared();
+  }
+
+  hud();
+};
+
+// BASE INFORMATION
+
+hud=function(){
+
+  old.hud();
+
+  build.hidden=state==="menu"||state==="shop";
+
+  $("buildTools").hidden=state!=="build";
+
+  $("baseInfo").textContent=
+    (state==="build"?"☀️ DAY ":"🌙 NIGHT ")+
+    wave+" / 10"+
+    " · CORE "+Math.ceil(CORE.hp)+"/"+CORE.max+
+    " · SCRAP "+scrap+
+    (state==="run"
+      ?" · Zombies "+(remaining+enemies.length)
+      :"");
+
+  $("baseBar").style.width=
+    100*CORE.hp/CORE.max+"%";
+
+  $("buildHint").textContent=
+    state==="build"
+      ?"Select a defense, then tap/click a grid square. Repair the core by clicking it."
+      :"Defend your station! Earn scrap and credits from defeated zombies.";
+};
+
+// DEFENSE GRAPHICS
+
+draw=function(dt){
+
+  old.draw(dt);
+
+  if(state==="menu"||state==="shop")return;
+
+  // Building grid.
+
+  if(state==="build"){
+
+    ctx.strokeStyle="#78abc039";
+    ctx.lineWidth=1;
+
+    for(let x=0;x<W;x+=TILE){
+
+      ctx.beginPath();
+      ctx.moveTo(x,0);
+      ctx.lineTo(x,H);
+      ctx.stroke();
+    }
+
+    for(let y=0;y<H;y+=TILE){
+
+      ctx.beginPath();
+      ctx.moveTo(0,y);
+      ctx.lineTo(W,y);
+      ctx.stroke();
+    }
+  }
+
+  // Human-shaped cartoon zombies.
+
+  for(const e of enemies){
+
+    ctx.save();
+
+    ctx.translate(e.x,e.y);
+
+    ctx.rotate(
+      Math.atan2(CORE.y-e.y,CORE.x-e.x)+Math.PI/2
+    );
+
+    const r=e.r;
+
+    rect(-r*.63,-r*.15,r*1.26,r*.9,"#344c54");
+
+    rect(-r*.55,r*.45,r*.43,r*.75,"#202e42");
+    rect(r*.12,r*.45,r*.43,r*.75,"#202e42");
+
+    rect(-r*.97,-r*.65,r*.35,r*.95,e.color);
+    rect(r*.62,-r*.65,r*.35,r*.95,e.color);
+
+    circle(0,-r*.4,r*.58,e.color);
+
+    circle(-r*.18,-r*.55,r*.09,"#fbff9c");
+    circle(r*.18,-r*.55,r*.09,"#fbff9c");
+
+    ctx.restore();
+  }
+
+  // Glowing central power station.
+
+  ctx.save();
+
+  ctx.translate(CORE.x,CORE.y);
+
+  ctx.shadowColor="#98ffe0";
+  ctx.shadowBlur=18;
+
+  rect(-36,-36,72,72,"#304e5c");
+
+  ctx.shadowBlur=0;
+
+  rect(-27,-27,54,54,"#173b45");
+
+  circle(0,0,19,"#7fffd3");
+  circle(0,0,10,"#ecfff3");
+
+  ctx.font="bold 11px system-ui";
+
+  ctx.fillStyle="#efffff";
+
+  ctx.textAlign="center";
+
+  ctx.fillText("CORE",0,50);
+
+  ctx.restore();
+
+  // Draw defenses.
+
+  for(const d of defenses){
+
+    ctx.save();
+
+    ctx.translate(d.x,d.y);
+
+    if(d.kind==="wall"){
+
+      rect(-20,-17,40,34,"#536879");
+
+      rect(-18,-15,36,9,"#9fb2bc");
+
+      rect(-2,-7,4,24,"#35475a");
+
+    }else if(d.kind==="turret"){
+
+      circle(0,0,19,"#28475f");
+      circle(0,0,12,"#6bdcff");
+
+      const t=nearest(d,215);
+
+      const angle=t?Math.atan2(t.y-d.y,t.x-d.x):0;
+
+      ctx.rotate(angle);
+
+      rect(0,-5,25,10,"#c3eaff");
+
+      ctx.rotate(-angle);
+
+    }else{
+
+      rect(-19,-19,38,38,"#304d51");
+
+      ctx.font="24px system-ui";
+
+      ctx.textAlign="center";
+
+      ctx.fillStyle="#ffee80";
+
+      ctx.fillText("⚡",0,9);
+    }
+
+    // Defense health bar.
+
+    rect(-20,-26,40,4,"#273546");
+
+    rect(
+      -20,-26,
+      40*clamp(d.hp/d.max,0,1),
+      4,"#97ffb0"
+    );
+
+    ctx.restore();
+  }
+};
 // MAIN LOOP
 
 menu();
