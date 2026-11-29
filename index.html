@@ -712,31 +712,116 @@ body.light .stat b{color:#866018}
   </div>
 </section>
 
-<!-- FEATURED GOLF RUSH -->
-<section class="hero">
+<!-- FEATURED ZOMBIE RUSH -->
+<section class="hero" style="background:linear-gradient(115deg,#17243e,#12473f 65%,#173331)">
   <div class="hero-copy">
-    <span class="kicker">⛳ GOLF RUSH V2 · FEATURED</span>
-    <h1>GOLF RUSH<br><span>V2 IS HERE!</span></h1>
+    <span class="kicker">🧟 ZOMBIE RUSH V3 · SPOTLIGHT</span>
+
+    <h1>ZOMBIE RUSH<br><span>DEFEND YOUR BASE!</span></h1>
+
     <p>
-      Play 18 holes across six worlds, earn trophies,
-      and unlock new golf balls! Plus, Crab Rush has
-      joined the arcade as Game #9.
+      Build by day. Defend by night! Construct seven different
+      defenses, unlock power-ups, and survive ten nights of
+      zombies and giant Titans.
     </p>
+
     <div class="hero-actions">
-      <a class="play-button" href="games/golf-rush/"
-         data-game="golf">
-        ⛳ PLAY GOLF RUSH
+      <a class="play-button"
+         href="games/zombie-rush/" data-game="zombie">
+        🧟 PLAY ZOMBIE RUSH
       </a>
+
       <a class="outline-button" href="#games">
-        🎮 ALL 9 GAMES
+        🎮 ALL 10 GAMES
       </a>
     </div>
   </div>
+
   <div class="hero-art" aria-hidden="true">
-    <div class="sun"></div>
-    <div class="cup"></div>
-    <div class="pin"></div>
-    <div class="scene-label">⛳ TOURNAMENT TOUR</div>
+    <svg viewBox="0 0 480 350"
+      preserveAspectRatio="xMidYMid slice"
+      style="position:absolute;inset:0;width:100%;height:100%;z-index:2">
+
+      <defs>
+        <linearGradient id="zSky" x2="0" y2="1">
+          <stop stop-color="#101a38"/>
+          <stop offset="1" stop-color="#23544b"/>
+        </linearGradient>
+
+        <radialGradient id="zGlow">
+          <stop stop-color="#9fffc6" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#56ffc0" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <rect width="480" height="350" fill="url(#zSky)"/>
+
+      <!-- MOON -->
+      <circle cx="365" cy="75" r="42" fill="#dbffcd"/>
+
+      <!-- CITY -->
+      <path fill="#111f32"
+        d="M0 175V110H58V145H90V85H126V175H150V105H190V175H280V115H330V175H360V140H420V90H465V175H480V350H0Z"/>
+
+      <!-- ARENA -->
+      <path d="M0 220L480 220V350H0Z" fill="#1e3840"/>
+
+      <g stroke="#568a86" opacity=".3">
+        <path d="M0 270H480M0 310H480M80 220L0 350M160 220L100 350M240 220V350M320 220L380 350M400 220L480 350"/>
+      </g>
+
+      <circle cx="240" cy="232" r="115" fill="url(#zGlow)"/>
+
+      <!-- DEFENSIVE WALLS -->
+      <g fill="#566e83" stroke="#a0b5c4" stroke-width="2">
+        <rect x="111" y="260" width="75" height="38" rx="5"/>
+        <rect x="190" y="260" width="100" height="38" rx="5"/>
+        <rect x="294" y="260" width="75" height="38" rx="5"/>
+      </g>
+
+      <!-- POWER STATION -->
+      <rect x="202" y="177" width="76" height="76"
+        rx="12" fill="#213f52" stroke="#87f7c7" stroke-width="4"/>
+
+      <circle cx="240" cy="215" r="27" fill="#70efbc"/>
+      <circle cx="240" cy="215" r="13" fill="#effff2"/>
+
+      <!-- TURRETS -->
+      <g fill="#7690a5" stroke="#adf6ff" stroke-width="3">
+        <rect x="122" y="217" width="48" height="40" rx="8"/>
+        <rect x="310" y="217" width="48" height="40" rx="8"/>
+
+        <path d="M146 224L127 185M334 224L352 185"
+          stroke-width="10" stroke-linecap="round"/>
+      </g>
+
+      <!-- ZOMBIES -->
+      <g fill="#8bd77c" stroke="#385f50" stroke-width="3">
+        <circle cx="80" cy="178" r="15"/>
+        <rect x="68" y="193" width="24" height="32" rx="6"/>
+
+        <circle cx="400" cy="185" r="18"/>
+        <rect x="385" y="202" width="30" height="38" rx="6"/>
+
+        <circle cx="170" cy="122" r="17"/>
+        <rect x="155" y="138" width="30" height="29" rx="5"/>
+      </g>
+
+      <g fill="#f9ffbd">
+        <circle cx="75" cy="177" r="3"/>
+        <circle cx="85" cy="177" r="3"/>
+
+        <circle cx="394" cy="184" r="3"/>
+        <circle cx="406" cy="184" r="3"/>
+
+        <circle cx="165" cy="121" r="3"/>
+        <circle cx="175" cy="121" r="3"/>
+      </g>
+    </svg>
+
+    <div class="scene-label" style="z-index:3">
+      ⚡ DEFENSE EXPANSION
+    </div>
   </div>
 </section>
 
@@ -818,8 +903,8 @@ body.light .stat b{color:#866018}
   <div class="game-art"
     style="background:linear-gradient(135deg,#153c39,#192145);font-size:75px">
     🧟
-    <span class="version">V1 · CODES</span>
-    <span class="new">🆕 GAME #10</span>
+    <span class="version">V3 · CODES</span>
+<span class="new">🧟 SPOTLIGHT</span>
     <button type="button" class="favorite"
       aria-pressed="false"
       aria-label="Favorite Zombie Rush">♡</button>
@@ -843,7 +928,7 @@ body.light .stat b{color:#866018}
       <div class="game-art crab">
         🦀
         <span class="version">V1 · CODES</span>
-        <span class="new">🆕 GAME #9</span>
+        <span class="new">🆕 GAME #10</span>
         <button type="button" class="favorite"
           aria-pressed="false"
           aria-label="Favorite Crab Rush">♡</button>
