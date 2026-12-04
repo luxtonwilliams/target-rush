@@ -318,14 +318,12 @@ function usernameEditor(required = false) {
         localStorage.setItem(ONLINE_KEY + "_check", "1");
         localStorage.removeItem(ONLINE_KEY + "_check");
 
-        const response = await fetch(
+                const response = await fetch(
           "https://luxarcade.pythonanywhere.com/public/register",
           {
             method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({username: name}),
-            credentials: "omit",
-            cache: "no-store"
+            body: new URLSearchParams({username: name}),
+            credentials: "omit"
           }
         );
 
