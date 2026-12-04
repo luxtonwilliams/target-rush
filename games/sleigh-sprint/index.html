@@ -173,8 +173,8 @@ const W = 480, H = 640, Y = 528;
 const lanes = [125,240,355];
 
 const saveKey = "luxton_sleigh_sprint_2026";
-const colors = ["#ff526d","#43e3b0","#ffd56a","#bd9aff"];
-const prices = [0,25,55,90];
+const colors = ["#ff526d","#43e3b0","#ffd56a","#bd9aff","#9deeff"];
+const prices = [0,25,55,90,Infinity];
 
 let save = {best:0,stars:0,skin:0,owned:[0]};
 
@@ -210,10 +210,11 @@ function shop(){
   colors.forEach((color,i)=>{
     const b=document.createElement("button");
     b.style.borderColor=color;
-    b.textContent=["Classic","Mint","Gold","Aurora"][i]+
-      (save.owned.includes(i)
-        ?(save.skin===i?" ✓":"")
-        :" · "+prices[i]+" ⭐");
+    b.textContent=["Classic","Mint","Gold","Aurora","❄️ Frost Sleigh"][i]+
+  (save.owned.includes(i)
+    ?(save.skin===i?" ✓":"")
+    :i===4?" · SECRET CODE":" · "+prices[i]+" ⭐");
+b.disabled=i===4&&!save.owned.includes(i);
 
     b.onclick=()=>{
       if(mode==="closed"||mode==="play")return;
@@ -275,7 +276,7 @@ function begin(){
   mode="play";
   score=cargo=delivered=combo=row=travel=0;
   lane=1;x=lanes[lane];
-  hearts=3;shield=false;
+ hearts=3;shield=!!save.reindeerGuard;
   time=75;timer=.25;
   objects=[];flash=0;message="";
   $("overlay").hidden=true;
