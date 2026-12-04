@@ -824,7 +824,55 @@ body.light .stat b{color:#866018}
     </div>
   </div>
 </section>
+<section id="christmasEvent" hidden
+  style="margin:20px 0;padding:24px;border:2px solid #ffd78e;
+  border-radius:20px;background:linear-gradient(120deg,#174d3f,#7e2942);
+  color:white;text-align:center">
 
+  <div style="font-size:58px">🎄🛷🎁</div>
+
+  <b style="color:#ffe39b">❄️ LIMITED-TIME CHRISTMAS EVENT</b>
+
+  <h2 style="font-size:30px;margin:10px">
+    SLEIGH SPRINT
+  </h2>
+
+  <p>Collect presents, deliver Christmas gifts and save Christmas!</p>
+
+  <p id="christmasCountdown" style="font-weight:900;color:#ffe39b"></p>
+
+  <a class="play-button"
+     href="games/sleigh-sprint/"
+     data-game="sleigh">
+    🎅 PLAY CHRISTMAS EVENT
+  </a>
+
+</section>
+
+<script>
+(() => {
+  const end = Date.parse("2026-12-26T06:00:00Z");
+
+  function updateChristmas() {
+    const ms = end - Date.now();
+    const event = document.getElementById("christmasEvent");
+    event.hidden = ms <= 0;
+
+    if (ms <= 0) return;
+
+    const s = Math.floor(ms / 1000);
+
+    document.getElementById("christmasCountdown").textContent =
+      "ENDS IN: " +
+      Math.floor(s / 86400) + " DAYS · " +
+      Math.floor(s / 3600) % 24 + " HOURS · " +
+      Math.floor(s / 60) % 60 + " MINUTES";
+  }
+
+  updateChristmas();
+  setInterval(updateChristmas, 1000);
+})();
+</script>
 <!-- ARCADE STATS -->
 <div class="stats">
   <div class="stat">
