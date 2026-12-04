@@ -40,7 +40,22 @@
   // You can edit the code names later.
   // ======================================
 
-  const CODES = {
+ SAVE_KEYS.sleigh = "luxton_sleigh_sprint_2026";
+
+const CODES = {
+  FROSTSLEIGH: {
+    game: "sleigh",
+    label: "❄️ Frost Sleigh",
+    add: { owned: [0, 4] },
+    set: { skin: 4 },
+    expires: "2026-12-26T06:00:00Z"
+  },
+  REINDEERGUARD: {
+    game: "sleigh",
+    label: "🦌 Reindeer Guard — Starting Shield",
+    set: { reindeerGuard: true },
+    expires: "2026-12-26T06:00:00Z"
+  },
     NIGHTARMOR: {
       game: "zombie",
       label: "🛡 Night Armor + Starting Shield",
@@ -411,7 +426,12 @@
       event.preventDefault();
       event.stopImmediatePropagation();
 
-      const reward = CODES[code];
+     const reward = CODES[code];
+
+if (reward.expires && Date.now() >= Date.parse(reward.expires)) {
+  notify("🎄 This Christmas code has expired.", true);
+  return;
+}
       const gameKey = SAVE_KEYS[reward.game];
 
       if (!gameKey) {
