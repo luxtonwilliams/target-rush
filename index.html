@@ -2329,5 +2329,156 @@ checkAwards(false);
 })();
 </script>
 <script src="arcade-identity.js"></script>
+<!-- LUXTON ARCADE CHRISTMAS 2026 -->
+
+<style>
+body.lx-christmas{
+  background:radial-gradient(
+    ellipse at top,#235b48,#132e32 45%,#0b1829
+  );
+  --gold:#ffe29a;
+  --mint:#a0f5cd;
+}
+
+body.lx-christmas.light{
+  background:linear-gradient(#e2f4ed,#fff8ed);
+}
+
+body.lx-christmas header{
+  border-bottom:2px solid #e2bb69;
+}
+
+body.lx-christmas header::after{
+  content:"";
+  display:block;
+  height:13px;
+  background:
+    radial-gradient(circle,#ff526a 4px,transparent 6px)
+      0 0/80px 13px repeat-x,
+    radial-gradient(circle,#ffe66f 4px,transparent 6px)
+      20px 0/80px 13px repeat-x,
+    radial-gradient(circle,#6aef95 4px,transparent 6px)
+      40px 0/80px 13px repeat-x,
+    radial-gradient(circle,#8beaff 4px,transparent 6px)
+      60px 0/80px 13px repeat-x;
+  filter:drop-shadow(0 0 5px #ffd98a);
+}
+
+body.lx-christmas .brand .logo{
+  background:linear-gradient(135deg,#dc4054,#208d65);
+}
+
+body.lx-christmas .codebar{
+  background:linear-gradient(120deg,#723046,#1c5341);
+  border-color:#ffe29a;
+}
+
+body.lx-christmas .game-card{
+  border-color:#b4a56d;
+}
+
+body.lx-christmas .game-card:hover{
+  border-color:#ffe29a;
+  box-shadow:0 0 20px #ffe29a33;
+}
+
+body.lx-christmas .play-button{
+  background:linear-gradient(120deg,#ffe29a,#8cefc1);
+  color:#163a32;
+}
+
+body.lx-christmas .hero{
+  border-color:#ffe29a;
+}
+
+#lx-holiday-banner{
+  text-align:center;
+  border:1px solid #e9bc66;
+  border-radius:16px;
+  background:linear-gradient(120deg,#992c42,#136044);
+  padding:14px;
+  margin:18px auto;
+  color:#fff8df;
+  font-weight:900;
+}
+
+#lx-holiday-banner small{
+  display:block;
+  font-weight:600;
+  margin-top:5px;
+}
+
+#lx-holiday-snow{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  overflow:hidden;
+  pointer-events:none;
+}
+
+#lx-holiday-snow span{
+  position:absolute;
+  top:-40px;
+  color:white;
+  opacity:.55;
+  font-size:var(--size);
+  animation:lx-snowfall var(--fall) linear infinite;
+  animation-delay:var(--delay);
+  text-shadow:0 0 4px #79c8ff;
+}
+
+@keyframes lx-snowfall{
+  from{transform:translate(0,-40px) rotate(0deg)}
+  to{transform:translate(45px,110vh) rotate(180deg)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  #lx-holiday-snow{display:none}
+}
+</style>
+
+<div id="lx-holiday-banner" class="container" hidden>
+  🎅 MERRY CHRISTMAS FROM LUXTON ARCADE! 🎄
+  <small>Play our limited-time Christmas event: Sleigh Sprint!</small>
+</div>
+
+<div id="lx-holiday-snow" aria-hidden="true" hidden></div>
+
+<script>
+(() => {
+  const end = Date.parse("2026-12-26T06:00:00Z");
+  const root = document.body;
+  const banner = document.getElementById("lx-holiday-banner");
+  const snow = document.getElementById("lx-holiday-snow");
+
+  document.querySelector("header").after(banner);
+
+  function updateHoliday(){
+    const active = Date.now() < end;
+
+    root.classList.toggle("lx-christmas", active);
+    banner.hidden = !active;
+    snow.hidden = !active;
+  }
+
+  for(let i=0;i<28;i++){
+    const flake=document.createElement("span");
+
+    flake.textContent=i%4===0?"❄":"•";
+
+    flake.style.cssText=
+      "left:"+(i*37%100)+"%;"+
+      "--size:"+(9+i%5*3)+"px;"+
+      "--fall:"+(10+i%9)+"s;"+
+      "--delay:-"+(i*2%19)+"s";
+
+    snow.append(flake);
+  }
+
+  updateHoliday();
+  setInterval(updateHoliday,1000);
+  window.addEventListener("pageshow",updateHoliday);
+})();
+</script>
 </body>
 </html>
