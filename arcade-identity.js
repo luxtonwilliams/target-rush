@@ -1068,3 +1068,8 @@ if (document.readyState === "loading") {
     poll();
   }
 })();
+(() => {
+  const script = document.createElement("script");
+  script.src = "/arcade-names.js";
+  document.body.appendChild(script);
+})();
