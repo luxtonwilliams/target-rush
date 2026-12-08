@@ -318,25 +318,47 @@ function usernameEditor(required = false) {
         localStorage.setItem(ONLINE_KEY + "_check", "1");
         localStorage.removeItem(ONLINE_KEY + "_check");
 
-                const response = await fetch(
-          "https://luxarcade.pythonanywhere.com/public/register",
-          {
-            method: "POST",
-            body: new URLSearchParams({username: name}),
-            credentials: "omit"
-          }
-        );
+            const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 15000);
 
-        const data = await response.json();
+let response, data;
 
-        if (!response.ok) {
-          throw new Error(data.error || "Registration failed.");
-        }
+try {
+  response = await fetch(
+    "https://luxarcade.pythonanywhere.com/public/register",
+    {
+      method: "POST",
+      body: new URLSearchParams({username: name}),
+      credentials: "omit",
+      signal: controller.signal
+    }
+  );
 
-        if (data.username !== name ||
-            !/^[A-Za-z0-9_-]{43}$/.test(data.token)) {
-          throw new Error("Invalid server response.");
-        }
+  const raw = await response.text();
+  try { data = JSON.parse(raw); } catch {}
+
+} catch (err) {
+  throw Error(err.name === "AbortError"
+    ? "Server took too long. Please try again."
+    : "Connection error. Could not reach the registration server.");
+} finally {
+  clearTimeout(timer);
+}
+
+if (response.status === 409) {
+  throw Error("Username already registered. Choose a different nickname.");
+}
+
+if (!response.ok) {
+  throw Error((data?.error || "Registration failed") +
+    " (HTTP " + response.status + ")");
+}
+
+if (!valid(data?.username) ||
+    data.username.toLowerCase() !== name.toLowerCase() ||
+    !/^[A-Za-z0-9_-]{43}$/.test(data.token || "")) {
+  throw Error("Invalid server response.");
+}
 
         localStorage.setItem(ONLINE_KEY, JSON.stringify({
           username: data.username,
