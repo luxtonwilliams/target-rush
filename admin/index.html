@@ -548,7 +548,8 @@ label.inline{
     ["analytics", "📊", "Analytics"],
     ["codes", "🎟️", "Codes"],
     ["users", "👥", "Users"],
-    ["settings", "⚙️", "Settings"]
+   ["notifications", "🔔", "Notifications"],
+["settings", "⚙️", "Settings"]
   ];
 
   // ====================================
@@ -1840,13 +1841,13 @@ function localUsersV2() {
     }
 
     const pages = {
-      overview,
-      analytics,
-      codes,
-      users,
-      settings
-    };
-
+  overview,
+  analytics,
+  codes,
+  users,
+  notifications: () => window.lxRenderNotifications($("view")),
+  settings
+};
     pages[activeTab]();
   }
 
@@ -2068,5 +2069,6 @@ function localUsersV2() {
 </script>
 <script src="../admin-gifts.js"></script>
 <script src="../arcade-names.js"></script>
+<script src="../notifications.js"></script>
 </body>
 </html>
