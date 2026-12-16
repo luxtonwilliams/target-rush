@@ -1095,3 +1095,113 @@ if (document.readyState === "loading") {
   script.src = "/arcade-names.js";
   document.body.appendChild(script);
 })();
+/* LUXTON ARCADE — EYE GAZE MODE V1 */
+(() => {
+  if (document.getElementById("lx-gaze-toggle")) return;
+
+  const KEY = "luxton_eye_gaze_v1";
+  let enabled = false;
+
+  try {
+    enabled = localStorage.getItem(KEY) === "on";
+  } catch {}
+
+  const css = document.createElement("style");
+
+  css.textContent = `
+    #lx-gaze-toggle {
+      min-height:56px;
+      padding:12px 18px;
+      border:2px solid #91edff;
+      border-radius:12px;
+      background:#193e5a;
+      color:white;
+      font:800 15px system-ui;
+      cursor:pointer;
+      margin:8px;
+    }
+
+    body.lx-gaze button,
+    body.lx-gaze .play-button,
+    body.lx-gaze .outline-button,
+    body.lx-gaze header a,
+    body.lx-gaze .back {
+      min-height:56px !important;
+      min-width:56px !important;
+      font-size:16px !important;
+      padding:12px !important;
+    }
+
+    body.lx-gaze .game-grid {
+      grid-template-columns:
+        repeat(auto-fit,minmax(min(260px,100%),1fr));
+      gap:24px;
+    }
+
+    body.lx-gaze .buttons,
+    body.lx-gaze .actions,
+    body.lx-gaze .controls,
+    body.lx-gaze .links,
+    body.lx-gaze .filters {
+      gap:16px;
+    }
+
+    body.lx-gaze button:hover,
+    body.lx-gaze a:hover,
+    body.lx-gaze button:focus-visible,
+    body.lx-gaze a:focus-visible {
+      outline:4px solid #ffe082 !important;
+      outline-offset:3px;
+      transform:none !important;
+    }
+
+    body.lx-gaze #lx-holiday-snow {
+      display:none !important;
+    }
+
+    body.lx-gaze #lx-identity-card input {
+      min-height:56px;
+      font-size:20px;
+    }
+
+    html:has(body.lx-gaze) {
+      scroll-behavior:auto !important;
+    }
+  `;
+
+  document.head.append(css);
+
+  const toggle = document.createElement("button");
+  toggle.id = "lx-gaze-toggle";
+  toggle.type = "button";
+
+  function update() {
+    document.body.classList.toggle("lx-gaze", enabled);
+
+    toggle.textContent = enabled
+      ? "👁 Eye Gaze: ON"
+      : "👁 Eye Gaze: OFF";
+
+    toggle.setAttribute("aria-pressed", String(enabled));
+  }
+
+  toggle.onclick = () => {
+    enabled = !enabled;
+
+    try {
+      localStorage.setItem(KEY, enabled ? "on" : "off");
+    } catch {}
+
+    update();
+  };
+
+  const header = document.querySelector("header");
+
+  if (header) {
+    header.after(toggle);
+  } else {
+    document.body.prepend(toggle);
+  }
+
+  update();
+})();
