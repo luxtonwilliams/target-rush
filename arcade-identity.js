@@ -1205,3 +1205,9 @@ if (document.readyState === "loading") {
 
   update();
 })();
+/* Load arcade notifications */
+(() => {
+  const script = document.createElement("script");
+  script.src = "/notifications.js";
+  document.body.appendChild(script);
+})();
