@@ -43,6 +43,14 @@
  SAVE_KEYS.sleigh = "luxton_sleigh_sprint_2026";
 
 const CODES = {
+    GALAXY27: {
+    game: "space",
+    label: "🌌 Cosmic Phantom Spaceship",
+    add: { owned: ["cosmicphantom"] },
+    set: { equipped: "cosmicphantom" },
+    starts: "2026-12-26T06:00:00Z",
+    expires: "2027-01-03T06:00:00Z"
+  },
   FROSTSLEIGH: {
     game: "sleigh",
     label: "❄️ Frost Sleigh",
@@ -430,6 +438,15 @@ const CODES = {
 
 if (reward.expires && Date.now() >= Date.parse(reward.expires)) {
   notify("🎄 This Christmas code has expired.", true);
+  return;
+}
+      if (reward.starts && Date.now() < Date.parse(reward.starts)) {
+  notify("🚀 This event has not started yet!", true);
+  return;
+}
+
+if (reward.expires && Date.now() >= Date.parse(reward.expires)) {
+  notify("⏰ This event code has expired.", true);
   return;
 }
       const gameKey = SAVE_KEYS[reward.game];
