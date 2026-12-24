@@ -63,6 +63,11 @@
     ["GEMMOLE", "Mining Rush · Gem Mole"],
     ["MEGADRILL", "Mining Rush · Mega Drill"],
     ["VAULTVISION", "Mining Rush · Vault Detector"]
+ ["FROSTSLEIGH", "Sleigh Sprint · Frost Sleigh"],
+["REINDEERGUARD", "Sleigh Sprint · Starting Shield"],
+["NIGHTARMOR", "Zombie Outpost · Night Armor"],
+["ZAPCORE", "Zombie Outpost · Supercharged Pulse Core"],
+["GALAXY27", "Space Squadron · Cosmic Phantom"],
   ];
 
   const view = document.getElementById("view");
